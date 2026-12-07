@@ -350,11 +350,17 @@
         if (state.isFinished) {
             return;
         }
-        typingInput.focus();
+        typingInput.focus({ preventScroll: true });
         focusOverlay.classList.add("hidden");
     }
 
     typingStage.addEventListener("click", focusTypingInput);
+    typingStage.addEventListener("touchend", (e) => {
+        if (e.target !== typingInput) {
+            e.preventDefault();
+            focusTypingInput();
+        }
+    });
 
     typingInput.addEventListener("focus", () => {
         focusOverlay.classList.add("hidden");
@@ -373,7 +379,7 @@
         }
 
         // Prevent Ctrl/Cmd+V paste cheating
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v") {
+        if ((e.ctrlKey || e.metaKey) && (e.key || "").toLowerCase() === "v") {
             e.preventDefault();
             return;
         }
@@ -384,27 +390,24 @@
         }
     });
 
-    typingInput.addEventListener("input", () => {
+    typingInput.addEventListener("input", (e) => {
         if (state.isFinished) {
             return;
         }
 
-        const rawVal = typingInput.value;
-        if (rawVal.includes(" ")) {
-            typingInput.value = rawVal.replace(/\s+/g, "");
-            handleSpaceAdvance();
-            return;
-        }
+        const rawVal = e.target.value;
+        const hasSpace = /\s/.test(rawVal);
+        const cleanVal = hasSpace ? rawVal.replace(/\s+/g, "") : rawVal;
 
-        if (!state.timerStarted && rawVal.length > 0) {
+        if (!state.timerStarted && cleanVal.length > 0) {
             startTimer();
         }
 
         const prevTyped = state.typedWords[state.currentWordIndex] || "";
         const targetWord = state.words[state.currentWordIndex] || "";
 
-        if (rawVal.length > prevTyped.length) {
-            const addedSlice = rawVal.slice(prevTyped.length);
+        if (cleanVal.length > prevTyped.length) {
+            const addedSlice = cleanVal.slice(prevTyped.length);
             for (let i = 0; i < addedSlice.length; i++) {
                 const pos = prevTyped.length + i;
                 const typedChar = addedSlice[i];
@@ -418,9 +421,14 @@
             }
         }
 
-        state.typedWords[state.currentWordIndex] = rawVal;
+        state.typedWords[state.currentWordIndex] = cleanVal;
         updateActiveWordElement();
         updateLiveWpm();
+
+        if (hasSpace) {
+            typingInput.value = "";
+            handleSpaceAdvance();
+        }
     });
 
     function handleSpaceAdvance() {
