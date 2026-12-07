@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
  */
 public class MainServer {
 
-    private static final int PORT = 8080;
+    private static final int DEFAULT_PORT = 8080;
     private static final String PUBLIC_DIR = "public";
     private static final String LEADERBOARD_FILE = "leaderboard.csv";
     private static final Pattern USERNAME_PATTERN = Pattern.compile("^[a-zA-Z0-9_-]{2,20}$");
@@ -44,7 +44,17 @@ public class MainServer {
     }
 
     public void start() throws IOException {
-        HttpServer server = HttpServer.create(new InetSocketAddress(PORT), 0);
+        int port = DEFAULT_PORT;
+        String envPort = System.getenv("PORT");
+        if (envPort != null && !envPort.trim().isEmpty()) {
+            try {
+                port = Integer.parseInt(envPort.trim());
+            } catch (NumberFormatException ignored) {
+                port = DEFAULT_PORT;
+            }
+        }
+
+        HttpServer server = HttpServer.create(new InetSocketAddress(port), 0);
         server.createContext("/api/words", new WordsHandler());
         server.createContext("/api/check-username", new CheckUsernameHandler());
         server.createContext("/api/submit-score", new SubmitScoreHandler());
@@ -56,7 +66,7 @@ public class MainServer {
 
         System.out.println("====================================================");
         System.out.println("  TYPERACER // JAVA Server Running");
-        System.out.println("  URL: http://localhost:" + PORT);
+        System.out.println("  URL: http://localhost:" + port);
         System.out.println("  Leaderboard file: " + new File(LEADERBOARD_FILE).getAbsolutePath());
         System.out.println("====================================================");
     }
